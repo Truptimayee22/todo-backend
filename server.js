@@ -1,13 +1,11 @@
 require("dotenv").config();
 
 const express = require("express");
-const sequelize = require("./config/db");
-const User = require("./models/User");
+const { sequelize } = require("./models");
 const todoRoutes = require("./routes/todoRoutes");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const cookieParser = require("cookie-parser");
-const Todo = require("./models/Todo");
 
 const app = express();
 
@@ -37,14 +35,4 @@ app.get("/", (req, res) => {
 
 app.listen(process.env.PORT || 5000, () => {
   console.log(`Server running on port ${process.env.PORT || 5000}`);
-});
-
-
-
-User.hasMany(Todo, {
-  foreignKey: "userId",
-});
-
-Todo.belongsTo(User, {
-  foreignKey: "userId",
 });
