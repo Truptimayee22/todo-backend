@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const config = require("../config/env.config");
 
 const authMiddleware = (req, res, next) => {
   try {
@@ -12,7 +13,7 @@ const authMiddleware = (req, res, next) => {
 
     const decoded = jwt.verify(
       token,
-      process.env.JWT_SECRET
+      config.jwtSecret
     );
 
     req.user = decoded;

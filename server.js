@@ -1,37 +1,14 @@
 require("dotenv").config();
 
-const express = require("express");
-const { sequelize } = require("./models");
-const todoRoutes = require("./routes/todoRoutes");
-const authRoutes = require("./routes/authRoutes");
-const userRoutes = require("./routes/userRoutes");
-const cookieParser = require("cookie-parser");
+const app = require("./app");
+const connectDB = require("./lib/db.lib");
+const router = require("./routes");
 
-const app = express();
+// Connect to the database
+connectDB();
 
-app.use(express.json());
-app.use(cookieParser());
-app.use("/api/auth", authRoutes);
-app.use("/api/users", userRoutes);
-app.use("/api/todos", todoRoutes);
-
-// Database Connection Test
-sequelize
-  .authenticate()
-  .then(async () => {
-    console.log("PostgreSQL Connected");
-
-    await sequelize.sync({ alter: true });
-
-    console.log("Tables Synced");
-  })
-  .catch((error) => {
-    console.error("Database Connection Error:", error.message);
-  });
-
-app.get("/", (req, res) => {
-  res.send("Todo Backend Running");
-});
+// Set up routes
+router(app);
 
 app.listen(process.env.PORT || 5000, () => {
   console.log(`Server running on port ${process.env.PORT || 5000}`);

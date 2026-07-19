@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const config = require("../config/env.config");
 
 
 const signup = async (req, res) => {
@@ -65,15 +66,15 @@ const login = async (req, res) => {
         id: user.id,
         email: user.email,
       },
-      process.env.JWT_SECRET,
+      config.jwtSecret,
       {
-        expiresIn: "1d",
+        expiresIn: config.jwtExpiresIn,
       }
     );
 
     res.cookie("token", token, {
       httpOnly: true,
-      secure: false, 
+      secure: false,
       sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000,
     });
