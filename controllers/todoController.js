@@ -48,7 +48,7 @@ const getTodoById = async (req, res) => {
 
     if (!todo) {
       return res.status(404).json({
-        message: "Todo not found",
+        message: "To do not found",
       });
     }
 

@@ -21,6 +21,7 @@ const signup = async (req, res) => {
       name,
       email,
       password: hashedPassword,
+      role: "user",
     });
 
     res.status(201).json({
@@ -60,27 +61,65 @@ const login = async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
+    // const token = jwt.sign(
+    //   {
+    //     id: user.id,
+    //     email: user.email,
+    //     role: user.role,
+    //   },
+    //   process.env.JWT_SECRET,
+    //   {
+    //     expiresIn: "1d",
+    //   }
+    // );
+
+    // res.cookie("token", token, {
+    //   httpOnly: true,
+    //   secure: false, 
+    //   sameSite: "lax",
+    //   maxAge: 24 * 60 * 60 * 1000,
+    // });
+
+    const accessToken = jwt.sign(
       {
         id: user.id,
         email: user.email,
+        role: user.role,
       },
       process.env.JWT_SECRET,
       {
-        expiresIn: "1d",
+        expiresIn: "15m",
       }
     );
 
-    res.cookie("token", token, {
+    const refreshToken = jwt.sign(
+      {
+        id: user.id,
+      },
+      process.env.REFRESH_SECRET,
+      {
+        expiresIn: "7d",
+      }
+    );
+
+
+    res.cookie("accessToken", accessToken, {
       httpOnly: true,
-      secure: false, 
+      secure: false,
       sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000,
+      maxAge: 15 * 60 * 1000,
+    });
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({
       message: "Login Successful",
-      token,
+
     });
   } catch (error) {
     res.status(500).json({
@@ -90,7 +129,9 @@ const login = async (req, res) => {
 };
 
 const logout = (req, res) => {
-  res.clearCookie("token");
+  // res.clearCookie("token");
+  res.clearCookie("accessToken");
+  res.clearCookie("refreshToken");
 
   res.status(200).json({
     message: "Logout Successful",
@@ -100,7 +141,7 @@ const logout = (req, res) => {
 const getProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: ["id", "name", "email", "createdAt"],
+      attributes: ["id", "name", "email","role", "createdAt"],
     });
 
     res.status(200).json(user);
@@ -139,7 +180,9 @@ const deleteUser = async (req, res) => {
 
     await user.destroy();
 
-    res.clearCookie("token");
+    // res.clearCookie("token");
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
 
     res.status(200).json({
       message: "User Deleted Successfully",
@@ -151,4 +194,47 @@ const deleteUser = async (req, res) => {
   }
 };
 
-module.exports = { signup , login, logout, getProfile, updateProfile, deleteUser };
+const refreshAccessToken = (req, res) => {
+  try {
+    const refreshToken =
+      req.cookies.refreshToken;
+
+    if (!refreshToken) {
+      return res.status(401).json({
+        message: "Refresh token missing",
+      });
+    }
+
+    const decoded = jwt.verify(
+      refreshToken,
+      process.env.REFRESH_SECRET
+    );
+
+    const accessToken = jwt.sign(
+      {
+        id: decoded.id,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "15m",
+      }
+    );
+
+    res.cookie("accessToken", accessToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 15 * 60 * 1000,
+    });
+
+    res.status(200).json({
+      message: "Access token refreshed",
+    });
+  } catch (error) {
+    res.status(401).json({
+      message: "Invalid refresh token",
+    });
+  }
+};
+
+module.exports = { signup, login, logout, getProfile, updateProfile, deleteUser, refreshAccessToken};
